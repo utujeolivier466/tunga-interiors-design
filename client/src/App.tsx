@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { trpc } from "@/lib/trpc";
 import Lenis from "lenis";
 import { motion, useReducedMotion } from "framer-motion";
+import { SEO_PAGES } from "@shared/seo";
 import {
   ArrowLeft,
   ArrowDownRight,
@@ -278,8 +279,8 @@ const serviceDefinitions: Record<ServiceSlug, ServiceDefinition> = {
     slug: "new-projects",
     navLabel: "New projects",
     label: "NEW PROJECTS",
-    headline: "Interiors from first sketch to handover.",
-    intro: "Homes, offices, and shops designed and built from an empty shell. Layout, finishes, lighting, and furniture handled together.",
+    headline: "Interior Design & Fit-Out for New Spaces in Kigali",
+    intro: "Planning a new interior starts with understanding how the space needs to work. Tunga Interiors brings layout, materials, finishes, lighting and furniture together for homes, offices and shops, from the first concept through agreed on-site work and handover. Based in Gishushu, Kigali, the studio welcomes project enquiries from across Rwanda.",
     heroImage: images.newProject,
     heroImageAlt: "Illustrative concept of a living room with warm lighting and layered finishes",
     visuals: [
@@ -307,8 +308,8 @@ const serviceDefinitions: Record<ServiceSlug, ServiceDefinition> = {
     slug: "renovations",
     navLabel: "Renovations",
     label: "RENOVATIONS",
-    headline: "Make more of the space you have.",
-    intro: "We rework what you already have: better layout, better light, better materials, without rebuilding everything.",
+    headline: "Home & Commercial Renovations in Kigali",
+    intro: "Refresh the space you have with considered changes to its layout, partitions, ceilings, walls and surfaces. Tunga Interiors works with homes, apartments, offices and shops, agreeing the scope and materials before carrying out the renovation work. Based in Gishushu, Kigali, the studio welcomes project enquiries from across Rwanda.",
     heroImage: images.renovation,
     heroImageAlt: "Contemporary bathroom interior with clean grey finishes",
     visuals: [
@@ -335,8 +336,8 @@ const serviceDefinitions: Record<ServiceSlug, ServiceDefinition> = {
     slug: "partitions-finishes",
     navLabel: "Partitions & finishes",
     label: "PARTITIONS & FINISHES",
-    headline: "Structure, privacy, and finish.",
-    intro: "Custom partitions, shelving, wall treatments, and joinery for spaces that need structure, privacy, or a sharper look.",
+    headline: "Office Partitions, Ceilings & Interior Finishes in Kigali",
+    intro: "Define rooms and refine interiors with partitions, ceilings, shelving, wall treatments and joinery. Tunga Interiors visits to measure, agrees the scope and materials with you, then installs the chosen work. Based in Gishushu, Kigali, the studio welcomes project enquiries from across Rwanda.",
     heroImage: images.partitions,
     heroImageAlt: "Timber feature wall and fitted shelving detail",
     visuals: [
@@ -1214,6 +1215,8 @@ function App() {
     if (projectSlug) window.scrollTo(0, 0);
   }, [projectSlug]);
   useEffect(() => {
+    const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+    const pageSeo = SEO_PAGES[pathname];
     const titles: Record<string, string> = {
       home: "Interior Design & Fit-Out in Kigali, Rwanda | Tunga Interiors",
       services: "Tunga Interiors — Services",
@@ -1232,19 +1235,17 @@ function App() {
     };
     const title = isNotFound
       ? "Page Not Found — Tunga Interiors"
+      : pageSeo
+        ? pageSeo.title
       : projectDetail
         ? `${projectDetail.title} — Projects | Tunga Interiors`
-        : servicePage
-      ? servicePage.slug === "new-projects"
-        ? "Interior Design & Fit-Out in Kigali | Tunga Interiors"
-        : servicePage.slug === "renovations"
-          ? "Interior Renovation in Kigali | Tunga Interiors"
-          : "Partitions & Finishes in Kigali | Tunga Interiors"
       : titles[activePage] || titles.home;
-    const description = projectDetail
+    const description = pageSeo
+      ? pageSeo.description
+      : projectDetail
       ? getMetaDescription(projectDetail.description)
       : servicePage?.intro || descriptions[activePage] || descriptions.home;
-    const canonicalUrl = new URL(window.location.pathname, window.location.origin).href;
+    const canonicalUrl = new URL(pathname, window.location.origin).href;
     const shouldIndex = !isNotFound && !isThankYou;
 
     document.title = title;

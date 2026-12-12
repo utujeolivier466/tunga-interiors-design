@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { publicPlatformScript } from "./server/_core/publicConfig";
+import { SEO_PAGES } from "./shared/seo";
 
 // =============================================================================
 // Manus Debug Collector - Vite Plugin
@@ -168,7 +169,47 @@ function vitePluginPublicPlatformConfig(): Plugin {
   };
 }
 
-const plugins = [vitePluginPublicPlatformConfig(), react(), tailwindcss(), jsxLocPlugin(), vitePluginManusDebugCollector()];
+function vitePluginRouteMetadata(): Plugin {
+  return {
+    name: "route-metadata-pages",
+    writeBundle(options) {
+      const outputDir = options.dir || path.resolve(PROJECT_ROOT, "dist", "public");
+      const templatePath = path.join(outputDir, "index.html");
+      const template = fs.readFileSync(templatePath, "utf-8");
+
+      for (const [route, metadata] of Object.entries(SEO_PAGES)) {
+        if (route === "/") continue;
+        const canonicalUrl = `https://www.tungainteriordesigns.rw${route}`;
+        const escapedTitle = metadata.title.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+        const escapedDescription = metadata.description.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+        let html = template;
+        const replacements: Array<[RegExp, string]> = [
+          [/<title>[\s\S]*?<\/title>/, `<title>${escapedTitle}</title>`],
+          [/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${escapedDescription}" />`],
+          [/<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${canonicalUrl}" />`],
+          [/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${escapedTitle}" />`],
+          [/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${escapedDescription}" />`],
+          [/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${canonicalUrl}" />`],
+          [/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${escapedTitle}" />`],
+          [/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${escapedDescription}" />`],
+        ];
+
+        for (const [pattern, replacement] of replacements) {
+          if (!pattern.test(html)) {
+            throw new Error(`Could not find metadata tag for route ${route}: ${pattern}`);
+          }
+          html = html.replace(pattern, replacement);
+        }
+
+        const routeDirectory = path.join(outputDir, route.slice(1));
+        fs.mkdirSync(routeDirectory, { recursive: true });
+        fs.writeFileSync(path.join(routeDirectory, "index.html"), html);
+      }
+    },
+  };
+}
+
+const plugins = [vitePluginPublicPlatformConfig(), vitePluginRouteMetadata(), react(), tailwindcss(), jsxLocPlugin(), vitePluginManusDebugCollector()];
 
 export default defineConfig({
   plugins,
